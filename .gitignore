@@ -1,0 +1,9 @@
+# Dependency directory
+node_modules/
+
+# Compiled JavaScript files
+# (only the source .ts files should be tracked)
+*.js
+
+# TypeScript build info file
+*.tsbuildinfo
