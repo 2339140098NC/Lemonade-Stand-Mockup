@@ -97,11 +97,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 //     });
 //     day++;
 // }
-var readline = require("readline");
-var rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-});
+// import * as readline from "readline";
+// const rl = readline.createInterface({ //create a interface with input and output features
+//     input: process.stdin,
+//     output: process.stdout,
+// });
 // function ask(q: string): Promise<string>{//ask is a function, it receives a pram q
 //     //return type is string
 //     //the function return a Promise<string>, meaning it won't return the result immediately, but asyncronously(两个或多个事件或过程没有同时发生，
@@ -112,26 +112,101 @@ var rl = readline.createInterface({
 //     //resolve(value) used for telling outside, "The work is done, and pass the result outside"
 //     //r1.question(q, resolve)
 // }
+var readline = require("readline");
+var rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+});
 function ask(q) {
     return new Promise(function (resolve) { return rl.question(q, resolve); });
 }
-function main() {
-    return __awaiter(this, void 0, void 0, function () {
-        var name, age;
+var weatherOptions = ["sunny", "cloudy", "hot and dry"];
+function pickWeather() {
+    var i = Math.floor(Math.random() * weatherOptions.length - 1);
+    return weatherOptions[i];
+}
+function randBetween(min, max) {
+    return min + Math.random() * (max - min);
+}
+function computeCupSold(num_making, weather, numAds) {
+    var cloudyRatio = randBetween(0.45, 0.55);
+    var sunnyRatio = randBetween(0.55, 0.75);
+    var hndRatio = randBetween(0.75, 0.9);
+    var cupSold = 0;
+    if (weather === "cloudy") {
+        cupSold = Math.round(num_making * cloudyRatio);
+    }
+    else if (weather === "sunny") {
+        cupSold = Math.round(num_making * sunnyRatio);
+    }
+    else {
+        cupSold = Math.round(num_making * hndRatio);
+    }
+    if (numAds === 0) {
+        return cupSold;
+    }
+    else if (numAds <= 3) {
+        return Math.round(cupSold * randBetween(1, 1.2));
+    }
+    else if (numAds > 3) {
+        return Math.round(cupSold * randBetween(1.2, 1.4));
+    }
+}
+function runSim() {
+    return __awaiter(this, arguments, void 0, function (days) {
+        var day, assets, lemonCost, weather, makeAns, parsed, numMaking, adsAns, adsCount, adsCost, priceAns, priceCents, price, cupsSold, revenue, variableCost, profit;
+        if (days === void 0) { days = 5; }
         return __generator(this, function (_a) {
             switch (_a.label) {
-                case 0: return [4 /*yield*/, ask("What's you name?")];
+                case 0:
+                    day = 1;
+                    assets = 2.0;
+                    lemonCost = randBetween(0.1, 0.5);
+                    console.log("Welcome to Lemonade Stand!\n");
+                    _a.label = 1;
                 case 1:
-                    name = _a.sent();
-                    console.log("Hello, ".concat(name));
-                    return [4 /*yield*/, ask("How old are you?")];
+                    if (!(day <= days)) return [3 /*break*/, 5];
+                    weather = pickWeather();
+                    console.log("\nDay ".concat(day));
+                    console.log("Weather today: ".concat(weather));
+                    console.log("Ingredient cost per cup: $".concat(lemonCost.toFixed(2)));
+                    return [4 /*yield*/, ask("How many cups of lemonade do you wish to make?")];
                 case 2:
-                    age = _a.sent();
-                    console.log("You are ".concat(name, "!"));
+                    makeAns = _a.sent();
+                    parsed = Number(makeAns);
+                    numMaking = Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
+                    return [4 /*yield*/, ask("How many advertising signs (15 cents each) do you want to make? ")];
+                case 3:
+                    adsAns = _a.sent();
+                    adsCount = Math.max(0, Number(adsAns) || 0);
+                    adsCost = Math.round(adsCount * 0.15 * 100) / 100;
+                    return [4 /*yield*/, ask("What price (in cents) do you wish to charge per cup? ")];
+                case 4:
+                    priceAns = _a.sent();
+                    priceCents = Math.max(0, Number(priceAns) || 0);
+                    price = priceCents / 100;
+                    cupsSold = computeCupSold(numMaking, weather, adsCount);
+                    revenue = Math.round(cupsSold * price * 100) / 100;
+                    variableCost = Math.round(numMaking * lemonCost * 100) / 100;
+                    profit = Math.round((revenue - adsCost - variableCost) * 100) / 100;
+                    assets = Math.round((assets + profit) * 100) / 100;
+                    console.log("Cups made: ".concat(numMaking));
+                    console.log("Cups sold: ".concat(cupsSold));
+                    console.log("Revenue: $".concat(revenue.toFixed(2)));
+                    console.log("Costs: ads=$".concat(adsCost.toFixed(2), ", ingredients = $").concat(variableCost.toFixed(2)));
+                    console.log("Profit today: $".concat(profit.toFixed(2)));
+                    console.log("Assets after day ".concat(day, ": $").concat(assets.toFixed(2)));
+                    day++;
+                    return [3 /*break*/, 1];
+                case 5:
                     rl.close();
+                    console.log("\nSimulation complete. Thanks for playing");
                     return [2 /*return*/];
             }
         });
     });
 }
-main();
+runSim().catch(function (e) {
+    console.error("Simulation error: ", e);
+    rl.close();
+});

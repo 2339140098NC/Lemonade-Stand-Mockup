@@ -76,13 +76,13 @@
 //     day++;
 // }
 
-import * as readline from "readline";
+// import * as readline from "readline";
 
 
-const rl = readline.createInterface({ //create a interface with input and output features
-    input: process.stdin,
-    output: process.stdout,
-});
+// const rl = readline.createInterface({ //create a interface with input and output features
+//     input: process.stdin,
+//     output: process.stdout,
+// });
 
 // function ask(q: string): Promise<string>{//ask is a function, it receives a pram q
 //     //return type is string
@@ -96,6 +96,13 @@ const rl = readline.createInterface({ //create a interface with input and output
 //     //r1.question(q, resolve)
 // }
 
+import * as readline from "readline";
+
+const rl = readline.createInterface({ //create a interface with input and output features
+    input: process.stdin,
+    output: process.stdout,
+});
+
 
 function ask(q:string): Promise<string>{
     return new Promise((resolve)=>rl.question(q,resolve));
@@ -105,23 +112,101 @@ const weatherOptions = ["sunny", "cloudy", "hot and dry"] as const;
 type Weather = typeof weatherOptions[number];
 
 function pickWeather(): Weather{
-    const i = Math.floor(Math.random() *  weatherOptions.length - 1)
-    return weatherOptions[i]
+    const i = Math.floor(Math.random() *  weatherOptions.length - 1);
+    return weatherOptions[i];
 }
 
-function randBeteen(min: number, max:number):number{
-    return min + Math.random()*(max - min)
+function randBetween(min: number, max:number):number{
+    return min + Math.random() * (max - min);
 }
 
-async function main(){
-    const name = await ask("What's you name?");
+function computeCupSold(num_making: number, weather: Weather, numAds:number):number{//cups sold depending on the weather and number of signs made
+    const cloudyRatio = randBetween(0.45,0.55);
+    const sunnyRatio = randBetween(0.55, 0.75);
+    const hndRatio = randBetween(0.75, 0.9);
 
-    const age = await ask("How old are you?");
-    console.log(`You are ${age}!`);
+    let cupSold:number = 0;
+
+    if (weather === "cloudy"){
+        cupSold = Math.round(num_making*cloudyRatio);
+    }else if(weather === "sunny"){
+        cupSold =  Math.round(num_making*sunnyRatio);
+    }else{
+        cupSold =  Math.round(num_making*hndRatio);
+    }
+
+    if(numAds === 0){
+        return cupSold;
+    }else if(numAds <= 3){
+        return Math.round(cupSold * randBetween(1, 1.2));
+    }else if(numAds > 3){
+        return Math.round(cupSold * randBetween(1.2, 1.4));
+    }
+
+}
+
+
+async function runSim(days = 5){
+    let day = 1;
+    let assets = 2.0;
+    const lemonCost = randBetween(0.1,0.2);
+    console.log("Welcome to Lemonade Stand!\n");
+
+    while(day <= days){
+        const weather = pickWeather();
+        console.log(`\nDay ${day}`);
+        console.log(`Weather today: ${weather}`);
+        console.log(`Ingredient cost per cup: $${lemonCost.toFixed(2)}`);
+
+        //ask how man to make
+        const makeAns = await ask("How many cups of lemonade do you wish to make?");
+        const parsed = Number(makeAns);
+        const numMaking = Number.isInteger(parsed)&&parsed >= 0? parsed :0
+            //Number.isInteger(parsed) returns true only for integers,
+            //and parsed >=0
+            //if both conditions are true, use parsed; otherwise, use 0.
+
+
+
+        //Advertising
+        const adsAns = await ask("How many advertising signs (15 cents each) do you want to make? ");
+        const adsCount = Math.max(0, Number(adsAns) || 0); //Number(adsAns) converts input string to number
+            //
+        const adsCost = Math.round(adsCount * 0.15 * 100) / 100;
+
+        //price (cents)
+        const priceAns = await ask("What price (in cents) do you wish to charge per cup? ");
+        const priceCents = Math.max(0, Number(priceAns) || 0);
+        const price = priceCents / 100;
+
+        const cupsSold = computeCupSold(numMaking, weather, adsCount);
+
+        const revenue = Math.round(cupsSold * price * 100) / 100;
+        const variableCost = Math.round(numMaking * lemonCost * 100) / 100;
+        const profit = Math.round((revenue - adsCost -variableCost) * 100) / 100;
+
+        assets = Math.round((assets + profit) * 100) / 100;
+
+        console.log(`Cups made: ${numMaking}`);
+        console.log(`Cups sold: ${cupsSold}`);
+        console.log(`Revenue: $${revenue.toFixed(2)}`);
+        console.log(`Costs: ads=$${adsCost.toFixed(2)}, ingredients = $${variableCost.toFixed(2)}`);
+        console.log(`Profit today: $${profit.toFixed(2)}`);
+        console.log(`Assets after day ${day}: $${assets.toFixed(2)}`);
+
+        day++;
+    }
 
     rl.close();
+    console.log("\nSimulation complete. Thanks for playing");
 }
 
-main();
+runSim().catch((e) => {
+    console.error("Simulation error: ", e);
+    rl.close();
+});
+
+
+
 
 
